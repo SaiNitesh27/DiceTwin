@@ -1,0 +1,663 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob:">
+<title>DiceTwin — Motion lab</title>
+<style>*{box-sizing:border-box} [hidden]{display:none!important}
+:root{--green:#105e50;--line:#dce0d9;--muted:#61716e;--stage:clamp(316px,39vh,480px)}
+body{margin:0;color:#192e2a;background:#f5f6f2;font:14px/1.45 "Segoe UI",Arial,sans-serif}
+.wrap{width:min(1480px,95%);margin:auto}header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.brand,.title,.row,h2,.foot,footer{display:flex;align-items:center;gap:10px}
+.bar{height:68px;gap:14px}.brand{font-weight:750;font-size:23px;letter-spacing:-1px}.divider{height:22px;border-left:1px solid var(--line);margin:0 6px}
+.mono,.time{font:11px/1.55 Consolas,monospace;letter-spacing:.5px;color:var(--muted)}.local{font-size:12px;color:var(--green);margin-right:8px}
+.grow{flex:1}.title,footer{justify-content:space-between}.title{margin:24px 0 18px}h1{margin:0;font-size:clamp(26px,2.35vw,37px);letter-spacing:-1.35px;line-height:1.2}
+p{color:var(--muted);margin:6px 0 0}#fileLabel{max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button,select,input{border:1px solid #cdd5d0;color:inherit;background:white;min-width:0;border-radius:8px;padding:9px 13px;font:600 13px "Segoe UI",Arial,sans-serif}
+button,select,input[type=range]{cursor:pointer}button{white-space:nowrap}button:hover:not(:disabled),button.on{background:#e6f4ef;border-color:var(--green);color:var(--green)}
+button:disabled,select:disabled{opacity:.5;cursor:default}.primary{background:var(--green);color:#fff;border-color:var(--green);padding:11px 17px}
+.primary:hover:not(:disabled){background:#0d493e;color:white}.link{border:0;color:var(--green);padding:4px 6px}
+.panels{display:grid;grid-template-columns:1fr 1fr 276px;gap:16px}
+article,dialog{min-width:0;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:white;box-shadow:0 2px 5px #17372e04}
+h2{font-size:15px;margin:0;padding:0 17px;height:49px;border-bottom:1px solid var(--line);letter-spacing:-.25px}
+i{width:9px;height:9px;background:#19977e;border-radius:50%}.orange{background:#e88136}
+.stage{height:var(--stage);position:relative;background:#152c2a;overflow:hidden}
+.light{background:#eeefe9}#video,#overlay,#sim,#drop{display:block;position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#overlay,#sim,#graph{touch-action:none}#sim{cursor:grab}#sim:active{cursor:grabbing}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#c5d6d2;background:radial-gradient(#ffffff13 1px,transparent 1px) 0 0 / 17px 17px;border:1px dashed #66817c;inset:16px;width:auto;height:auto;border-radius:10px;font-size:13px;cursor:pointer}
+#drop strong{font-size:18px;color:white;letter-spacing:-.45px}#browse{margin-top:9px;background:#ffffff12;color:white;border-color:#819692}#drop:hover{background-color:#ffffff09}
+#mode,#stats,small,#zoom{position:absolute;pointer-events:none}
+#stats,#mode{left:12px;top:12px;border-radius:6px;background:#ffffffdb;padding:5px 9px;font-size:11px}
+#mode{background:#142e29df;color:white}small{bottom:12px;left:15px;color:var(--muted)}
+#zoom{bottom:12px;right:12px;pointer-events:auto;display:flex;gap:3px}#zoom button{padding:4px;width:30px;font-size:17px}
+.foot{padding:10px 14px;min-height:55px;font-size:13px;border-top:1px solid var(--line)}
+.foot button,.foot select{padding:7px 10px}#faceLabel{color:var(--green)}
+#config,.pad{display:flex;flex-direction:column}.pad{padding:14px 16px;gap:12px;flex:1}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}label{font-size:12px;color:#465b56;font-weight:600}
+label input,label select{display:block;width:100%;margin-top:4px;padding:8px 9px;color:#1c302c;font-size:14px}
+.fields button{padding:6px;font-size:12px;color:var(--green)}#status{font-size:13px;color:#46625b;line-height:1.4}#status.warn{color:#9a4216}
+.timeline,.results{margin-top:16px}.timeline .foot{border:none;padding:12px 18px 6px;gap:16px}
+#seek{flex:1;accent-color:var(--green);padding:0;height:5px}#play{background:#175e52;color:white;border:none;width:34px;height:34px}
+.time{font-size:12px;color:#223b35}#graph{display:block;width:100%;height:130px;cursor:crosshair}
+#bins{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:16px}
+.bin{padding:9px 12px;border-radius:8px;background:#f4f6f3}.bin.best{background:#def1e9}
+.bin b{margin-left:auto}.bin div{height:5px;background:#dee4df;border-radius:4px;overflow:hidden;margin-top:9px}
+.bin em{display:block;height:100%;background:#258670}.bin span{display:flex;align-items:center;gap:8px;font-size:15px}
+.results p{padding:0 17px 16px;margin:0;font-size:13px}footer{font-size:12px;color:var(--muted);padding:18px 0 30px;flex-wrap:wrap}
+dialog{padding:24px;max-width:min(520px,94vw);overflow:auto;color:inherit;box-shadow:0 14px 60px #092f2926}dialog h2{padding:0;font-size:20px}dialog::backdrop{background:#0e2a2680}
+dialog ol{padding-left:18px}li{margin-bottom:10px}dialog p,dialog label{display:block;margin:16px 0}
+#live,#crop{max-width:100%;max-height:45vh;margin:14px auto;display:block}
+@media(max-width:1080px){.panels{grid-template-columns:1fr 1fr}#config{grid-column:1/-1}.pad{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start}.pad .grow{display:none}#status{grid-column:span 2}.hide,.divider{display:none}}
+@media(max-width:740px){.wrap{width:94%}.title{align-items:flex-start;flex-direction:column}.bar{gap:5px}.brand{font-size:19px;gap:5px}.bar button{font-size:12px;padding:7px}.panels{display:flex;flex-direction:column}.pad{display:flex}.timeline .foot{gap:7px;flex-wrap:wrap}.time{font-size:11px}#seek{order:5;flex-basis:100%;margin:13px 0}.timeline .foot{padding:10px}#bins{grid-template-columns:repeat(3,1fr);padding:10px;gap:6px}.bin{padding:7px}#fileLabel{max-width:90vw}.foot{gap:6px}.mono{font-size:10px}.stage{height:340px}#drop strong{font-size:16px}h2{padding:0 12px}.row{flex-wrap:wrap}}
+</style></head>
+<body><header><div class="wrap bar"><div class="brand"><svg width="35" height="38" viewBox="0 0 36 38" fill="none"><path d="M18 1 34 10v18l-16 9-16-9V10Z" fill="#144c43"/><path d="m2 10 16 9 16-9M18 19v18" stroke="#fcfbf6" stroke-width="1.6"/><g fill="#fff"><circle cx="18" cy="10" r="2.6"/><circle cx="7" cy="18" r="2"/><circle cx="13" cy="28" r="2"/><circle cx="23" cy="28" r="2"/><circle cx="29" cy="18" r="2"/><circle cx="26" cy="23" r="2"/></g></svg>DiceTwin</div><span class="divider"></span><span class="mono hide">MOTION LAB &nbsp; / &nbsp; 01</span><div class="grow"></div>
+<span class="local hide">● &nbsp; Offline processing</span><button id="guide">How to record</button><button id="exportBtn" disabled>↓ &nbsp; Export</button></div></header>
+<main class="wrap">
+<div class="title"><div><h1>Dice shake test</h1><p id="fileLabel">Compare a recorded shake with a 3D simulation.</p></div>
+<div class="row"><button id="camera">● &nbsp; Camera</button><button class="primary" id="open">↑ &nbsp; Open video</button><input id="file" type="file" accept="video/*" hidden></div></div>
+<section class="panels">
+<article><h2><i></i>Recording <span class="grow"></span><span id="size" class="mono">NO VIDEO</span></h2>
+<div class="stage" id="stage"><video playsinline id="video" preload="auto"></video><canvas id="overlay" aria-label="Draw a box around the cup or visible pips"></canvas>
+<div id="drop"><svg viewBox="0 0 98 74" width="98" fill="none" stroke="#6d9790" stroke-width="1.6"><rect x="11" y="9" width="76" height="55" rx="6" fill="#234440"/><path d="M23 10v54M75 10v54M12 23h11m-11 13h11m-11 13h11M75 23h11M75 36h11M75 49h11" /><path d="M49 50V25m-10 10 10-10 10 10" stroke="white" stroke-width="2.3"/></svg>
+<strong>Drop your recording here</strong><span>MP4 or WebM · up to 90 seconds</span><button id="browse">Choose video</button></div>
+<span id="mode" hidden></span></div>
+<div class="foot"><button id="box" disabled>▣ &nbsp; Mark cup</button><button id="read" disabled>⠿ &nbsp; Read face</button><span class="grow"></span><b id="faceLabel">—</b></div>
+</article>
+<article><h2><i class="orange"></i>Physics replay<span class="grow"></span><span class="mono" id="simLabel">SETUP · 360 Hz</span></h2>
+<div class="stage light"><canvas id="sim" aria-label="3D view of the die and cup, drag to orbit"></canvas>
+<div id="stats" class="mono"></div><div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div><small>Drag to rotate</small></div>
+<div class="foot"><span>Trial</span><select id="trial" disabled aria-label="Trial"><option>—</option></select><span class="grow"></span><span id="outcome">Waiting for motion</span></div></article>
+<article id="config"><h2>Experiment <span class="grow"></span><button id="reset" class="link">Reset</button></h2>
+<div class="pad">
+<div class="fields"><label>Start (s)<input type="number" id="start" step=".01" min="0" value="0"></label><label>End (s)<input type="number" id="end" step=".01" min="0" value="5"></label>
+<button id="markStart" disabled>Set start</button><button id="markEnd" disabled>Set end</button></div>
+<div class="fields"><label>Cup Ø (mm)<input type="number" id="diam" value="80" min="35" max="180"></label><label>Die (mm)<input type="number" id="side" value="16" min="8" max="35"></label></div>
+<div class="fields"><label>Start face<select id="initial"><option value="0">Unknown</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Trials<select id="trials"><option>32</option><option>64</option><option selected>128</option><option>256</option></select></label></div>
+<div class="grow"></div><div role="status" id="status">Open a recording, then draw a box around the cup just before the shake.</div>
+<button class="primary" id="run" disabled>Run analysis &nbsp; →</button><button id="cancel" hidden>Cancel analysis</button></div>
+</article></section>
+<article class="timeline"><div class="foot"><button id="play" disabled aria-label="Play or pause">▶</button><span class="time" id="clock">0.00 / 0.00 s</span><input type="range" id="seek" min="0" max="1" value="0" step="0.001" aria-label="Video time" disabled>
+<select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="replay" disabled>↻ &nbsp; Replay</button></div>
+<canvas id="graph" aria-label="Audio, detected transients and model contacts"></canvas></article>
+<article class="results"><h2>Simulated top faces <span class="grow"></span><span class="mono" id="sampleSize">NO TRIALS</span></h2><div id="bins"></div>
+<p id="verdict">These frequencies describe the model. A hidden die’s actual face cannot be read through the cup.</p></article>
+<footer>DiceTwin &nbsp; / &nbsp; 1.0 &nbsp; · &nbsp; Files stay on this device.<span id="quality"></span></footer>
+</main>
+<dialog id="help"><h2>Record a shake</h2><ol><li>Fix your camera above a flat table. Use a contrasting cup and a light die with dark or red dots. Show the starting face if you know it.</li><li>Cover the die, pause, then slide the cup rapidly without lifting it. Pause again before revealing the die. Record one short take with sound.</li><li>Scrub to the pause before the shake. Select <b>Mark cup</b> and drag a box across the full width of the visible cup rim. This sets the start and calibrates distance.</li><li>Scrub to the pause before lifting the cup and choose <b>Set end</b>. Enter the dimensions, choose the initial face if known, then run the analysis. Use 0.3–15 seconds of motion.</li><li>Check whether the box follows the cup in replay. If it slips, try a clearer clip or tighter selection. The die model assumes a flat table and a fixed camera.</li><li>After the reveal, pause and choose <b>Read face</b>. Draw around the dots on the top face only, leaving a small light margin. Verify the circles and confirm or correct the count.</li></ol><p>Audio peaks include other noises. Simulation outcomes are experimental and do not establish the hidden result.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<dialog id="save"><h2>Export analysis</h2><p>Save all trials and measurements in JSON, or the selected trial’s trajectory in CSV. Video and microphone recordings are excluded.</p><div class="row"><button id="json">JSON report</button><button id="csv">CSV trajectory</button><form method="dialog"><button>Close</button></form></div></dialog>
+<dialog id="confirm"><h2>Check visible face</h2><canvas id="crop"></canvas><p id="suggest"></p><label>Observed face<select id="actual"><option value="">Choose face</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><div class="row"><button id="accept" class="primary">Confirm</button><button id="retry">Redraw</button><form method="dialog"><button>Cancel</button></form></div></dialog>
+<dialog id="rec"><h2>Camera recording</h2><video id="live" autoplay muted playsinline></video><p id="elapsed">Ready to record up to 90 seconds.</p><div class="row"><button class="primary" id="capture">Record</button><button id="closeCam">Cancel</button></div></dialog>
+<script>'use strict';
+// SI units, right-handed coordinates, Z up. Quaternions are [w,x,y,z].
+const Lab=(()=>{
+const {abs,min,max,sqrt,hypot,sin,cos,PI}=Math;
+const clamp=(x,a,b)=>max(a,min(b,x));
+function mul([a,b,c,d],[e,f,g,h]){
+ return [a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e];
+}
+function spin([w,a,b,c],[x,y,z]){
+ const i=2*(b*z-c*y),j=2*(c*x-a*z),k=2*(a*y-b*x);
+ return [x+w*i+b*k-c*j,y+w*j+c*i-a*k,z+w*k+a*j-b*i];
+}
+const normals=[null,[0,0,1],[0,-1,0],[1,0,0],[-1,0,0],[0,1,0],[0,0,-1]];
+function top(q){
+ let face=0,up=-1;
+ for(let i=1;i<=6;i++){const z=spin(q,normals[i])[2];if(z>up){up=z;face=i}}
+ return {face,up};
+}
+function initial(f,angle){
+ const [x,y,z]=normals[f],k=sqrt(0.5);
+ return mul([cos(angle/2),0,0,sin(angle/2)],z===1?[1,0,0,0]:z===-1?[0,1,0,0]:[k,y*k,-x*k,0]);
+}
+// A sparse patch matcher. The reference never adapts, to limit cumulative drift.
+function tracker(frame,W,H,box){
+ const {x,y,w,h}=box;
+ let px=Math.round(x+w/2),py=Math.round(y+h/2),dx=0,dy=0;
+ const sample=[],ref=[];
+ for(let j=-6;j<=6;j++)for(let i=-8;i<=8;i++){
+  const off=Math.round(j*h/14)*W+Math.round(i*w/18);
+  sample.push(off);ref.push(frame[py*W+px+off]);
+ }
+ const sx=Math.ceil(w*.45),sy=Math.ceil(h*.43);
+ const step=max(2,Math.round(w/30)),range=min(W*.35,max(12,w*.62));
+ return function match(pixels){
+  let bx=px,by=py,best=Infinity,err=0;
+  function scan(cx,cy,r,s){
+   for(let yy=max(sy,cy-r);yy<=min(H-sy-1,cy+r);yy+=s)
+    for(let xx=max(sx,cx-r);xx<=min(W-sx-1,cx+r);xx+=s){
+     const id=yy*W+xx;
+     let cost=0;
+     for(let k=0;k<sample.length;k++)cost+=min(70,abs(pixels[id+sample[k]]-ref[k]));
+     const raw=cost/sample.length;
+     cost=raw+2.2*hypot(xx-px-dx*.25,yy-py-dy*.25)/range;
+     if(cost<best){best=cost;bx=xx;by=yy;err=raw}
+    }
+  }
+  scan(px,py,Math.ceil(range),step);scan(bx,by,step,1);
+  dx=bx-px;dy=by-py;px=bx;py=by;
+  return {x:px,y:py,error:err};
+ };
+}
+// Dark or saturated red pips on light dice, in a tightly selected face.
+function pips({data,width:w,height:h}){
+ const n=w*h,mask=new Uint8Array(n),hist=new Uint32Array(256),L=new Uint8Array(n);
+ for(let i=0;i<n;i++){
+  const j=4*i;L[i]=(data[j]+2*data[j+1]+data[j+2])/4;hist[L[i]]++;
+ }
+ let bg=0,total=0;
+ while(bg<255&&(total+=hist[bg])<n*.72)bg++;
+ for(let i=0;i<n;i++)mask[i]=+(L[i]<bg*.68);
+ const dots=[],stack=[];
+ for(let i=0;i<n;i++)if(mask[i]){
+  mask[i]=0;stack.push(i);
+  let area=0,x=0,y=0,l=w,r=0,t=h,b=0;
+  while(stack.length){
+   const j=stack.pop(),u=j%w,v=Math.floor(j/w);
+   area++;x+=u;y+=v;l=min(l,u);r=max(r,u);t=min(t,v);b=max(b,v);
+   for(const k of [j-w,j+w,u?j-1:-1,u<w-1?j+1:-1])if(mask[k]){mask[k]=0;stack.push(k)}
+  }
+  const ratio=(r-l+1)/(b-t+1);
+  if(area>n*.005&&area<n*.18&&ratio>.32&&ratio<3.2&&area/((r-l+1)*(b-t+1))>.36&&l>0&&r<w-1&&t>0&&b<h-1)
+   dots.push({x:x/area/w,y:y/area/h});
+ }
+ return dots;
+}
+// Transient candidates from short-hop first differences. No model labels.
+function sound(samples,rate,start,end){
+ const hop=Math.round(rate*.005),wave=[],energy=[],hits=[];
+ for(let i=Math.floor(start*rate);i<min(end*rate,samples.length);i+=hop){
+  let a=0,e=0;
+  for(let j=i;j<min(samples.length,i+hop,Math.floor(end*rate));j++){
+   a=max(a,abs(samples[j]));e+=(samples[j]-(samples[j-1]||0))**2;
+  }
+  wave.push(a);energy.push(sqrt(e/hop));
+ }
+ const peak=Math.max(0,...energy);
+ for(let i=1;i<energy.length-1;i++){
+  const e=energy[i];
+  if(e<.0001||e<peak*.055||e<energy[i-1]||e<=energy[i+1])continue;
+  const prev=energy.slice(max(i-10,0),i);
+  if(e<1.55*prev.reduce((s,v)=>s+v,0)/prev.length)continue;
+  const hit={t:i*hop/rate,strength:e/peak},last=hits[hits.length-1];
+  if(last&&hit.t-last.t<.028){if(hit.strength>last.strength)hits[hits.length-1]=hit}
+  else hits.push(hit);
+ }
+ return {wave,hits};
+}
+// Smooth measured displacements and interpolate the moving wall at each substep.
+function path(points,scale){
+ const filtered=points.map((p,i)=>{
+  const a=points[i-1]||p,b=points[i+1]||p;
+  return {t:p.t,x:(a.x+4*p.x+b.x)/6,y:(a.y+4*p.y+b.y)/6};
+ });
+ return filtered.map(p=>({t:p.t,x:(p.x-filtered[0].x)*scale,y:(filtered[0].y-p.y)*scale}));
+}
+function random(seed){
+ return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+}
+const Hz=360;
+function simulate(path,settings,seed,save=false){
+ const rng=random(seed),dt=1/Hz,side=settings.side/1000,d=side/2;
+ const radius=settings.diameter/2000,invI=6/(side*side);
+ const restitution=.24+rng()*.31,mu=.21+.23*rng(),gain=.90+.2*rng();
+ const startFace=settings.face||Math.floor(rng()*6)+1;
+ let q=initial(startFace,rng()*PI*2),x=(rng()-.5)*d,y=(rng()-.5)*d,z=d;
+ let vx=0,vy=0,vz=0,wx=0,wy=0,wz=0,cx=0,cy=0,ux=0,uy=0,index=1;
+ const corners=[],history=[],contacts=[];
+ for(let i=0;i<8;i++)corners.push([i&1?d:-d,i&2?d:-d,i&4?d:-d]);
+ let strongest=0;
+ // Sequential impulses for each penetrating corner including rotational inertia.
+ function resolve(rx,ry,rz,nx,ny,nz,depth,wall){
+  const corr=.23*max(0,depth-.000008);
+  x+=nx*corr;y+=ny*corr;z+=nz*corr;
+  const a=vx+wy*rz-wz*ry-(wall?ux:0),b=vy+wz*rx-wx*rz-(wall?uy:0),c=vz+wx*ry-wy*rx;
+  const vn=a*nx+b*ny+c*nz;
+  if(vn>=0)return;
+  strongest=max(strongest,-vn);
+  const rn=rx*nx+ry*ny+rz*nz;
+  const impulse=-(1+(vn<-.22?restitution:0))*vn/(1+invI*(3*d*d-rn*rn));
+  const tx=a-vn*nx,ty=b-vn*ny,tz=c-vn*nz;
+  const friction=min(.27,mu*impulse/(sqrt(tx*tx+ty*ty+tz*tz)+1e-9));
+  const jx=impulse*nx-friction*tx,jy=impulse*ny-friction*ty,jz=impulse*nz-friction*tz;
+  vx+=jx;vy+=jy;vz+=jz;
+  wx+=(ry*jz-rz*jy)*invI;wy+=(rz*jx-rx*jz)*invI;wz+=(rx*jy-ry*jx)*invI;
+ }
+ const N=Math.ceil((path[path.length-1].t+1.25)*Hz);
+ for(let s=0;s<=N;s++){
+  const t=s*dt;
+  while(index<path.length-1&&path[index].t<t)index++;
+  const p=path[index-1],b=path[index],u=clamp((t-p.t)/(b.t-p.t),0,1);
+  const targetX=(p.x+(b.x-p.x)*u)*gain,targetY=(p.y+(b.y-p.y)*u)*gain;
+  // Bound wall speed during tracking glitches so the cube cannot skip the wall.
+  const rate=min(1,2.6*dt/(hypot(targetX-cx,targetY-cy)+1e-12));
+  ux=(targetX-cx)*rate/dt;uy=(targetY-cy)*rate/dt;cx+=ux*dt;cy+=uy*dt;
+  vz-=9.81*dt;x+=vx*dt;y+=vy*dt;z+=vz*dt;
+  const rot=mul([1,wx*dt/2,wy*dt/2,wz*dt/2],q),mag=hypot(...rot);
+  q=rot.map(v=>v/mag);
+  strongest=0;
+  for(let k=0;k<8;k++){
+   const [rx,ry,rz]=spin(q,corners[(k+s)%8]);
+   const dx=x+rx-cx,dy=y+ry-cy,dist=sqrt(dx*dx+dy*dy);
+   if(dist>radius)resolve(rx,ry,rz,-dx/dist,-dy/dist,0,dist-radius,true);
+   if(z+rz<0)resolve(rx,ry,rz,0,0,1,-z-rz,false);
+   if(z+rz>radius*2)resolve(rx,ry,rz,0,0,-1,z+rz-radius*2,false);
+  }
+  const damp=z<1.23*d?.987:.998;
+  wx*=damp;wy*=damp;wz*=damp;
+  if(save){
+   if(strongest>.24&&(!contacts.length||t-contacts[contacts.length-1].t>.022))contacts.push({t,strength:strongest});
+   if(s%6===0||s===N)history.push({t,x,y,z,cx,cy,q,speed:hypot(vx,vy,vz),omega:hypot(wx,wy,wz)});
+  }
+ }
+ const end=top(q);
+ return {face:end.up>.97&&hypot(vx,vy,vz)<.09&&hypot(wx,wy,wz)<8?end.face:0,history,contacts};
+}
+return {simulate,initial,top,spin,normals,tracker,path,pips,sound,clamp,Hz};
+})();
+if(typeof module!=='undefined')module.exports=Lab;
+</script><script>'use strict';
+const pipPattern=[[],[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[1,1],[-1,1],[1,-1]],[[0,0],[-1,-1],[1,1],[-1,1],[1,-1]],[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]];
+function canvas2d(el){
+ const d=Math.min(devicePixelRatio||1,2),w=el.clientWidth,h=el.clientHeight;
+ el.width=w*d;el.height=h*d;
+ const c=el.getContext('2d');c.scale(d,d);
+ return [c,w,h];
+}
+function drawScene(el,settings,run,time,angle,zoom){
+ const [c,W,H]=canvas2d(el),R=settings.diameter/2000,D=settings.side/2000;
+ const {sin,cos,PI}=Math,cs=cos(angle),sn=sin(angle),tilt=.61,vert=Math.sqrt(1-tilt*tilt);
+ const i=run?Math.min(run.history.length-1,Math.max(0,Math.round(time*60))):0;
+ const p=run?run.history[i]:{x:0,y:0,z:D,cx:0,cy:0,q:Lab.initial(settings.face||3,.2)};
+ const scale=Math.min(H*.31,W*.35)/R*zoom;
+ const view=[sn*vert,-cs*vert,tilt];
+ function project(x,y,z){
+  x-=p.cx;y-=p.cy;
+  return [W/2+scale*(x*cs+y*sn),H*.58+scale*((x*sn-y*cs)*tilt-(z-.52*R)*vert)];
+ }
+ function line(arr,color,width=1,fill=null){
+  c.beginPath();arr.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));
+  if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+  if(color){c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+ }
+ c.fillStyle='#eeefe9';c.fillRect(0,0,W,H);
+ for(let k=-18;k<=18;k++){
+  const x=(Math.round(p.cx/D/2)+k)*D*2,y=(Math.round(p.cy/D/2)+k)*D*2;
+  line([project(x,p.cy-12*R,0),project(x,p.cy+12*R,0)],'#dee2db');
+  line([project(p.cx-12*R,y,0),project(p.cx+12*R,y,0)],'#dee2db');
+ }
+ function ring(z,r,start=0,span=PI*2){
+  return Array.from({length:81},(_,j)=>{const a=start+span*j/80-angle;return project(p.cx+r*cos(a),p.cy+r*sin(a),z)});
+ }
+ line(ring(0,R),'#6c9995',1.4,'#458e8010');
+ const shadow=project(p.x,p.y,0);
+ c.save();c.translate(...shadow);c.scale(1,tilt);
+ const shade=c.createRadialGradient(0,0,0,0,0,D*scale*2.5);
+ shade.addColorStop(0,'#1a302974');shade.addColorStop(1,'#253c3400');c.fillStyle=shade;c.fillRect(-W,-W,W*2,W*2);c.restore();
+ for(let k=0;k<=6;k++)line(ring(k*R/3,R,0,PI),'#40726c50');
+ for(let j=0;j<=16;j++){
+  const a=PI*j/16-angle,x=p.cx+R*cos(a),y=p.cy+R*sin(a);
+  line([project(x,y,0),project(x,y,2*R)],'#40726c38');
+ }
+ if(run){
+  const trail=run.history.slice(Math.max(0,i-63),i+1);
+  c.lineJoin='round';
+  line(trail.map(s=>project(s.x,s.y,s.z)),'#dc7536',2.4);
+  if(run.contacts.some(e=>time>=e.t&&time-e.t<.06)){
+   c.beginPath();c.arc(...project(p.x,p.y,p.z),D*scale*2,0,PI*2);c.strokeStyle='#ea7330';c.lineWidth=2;c.stroke();
+  }
+ }
+ const dot=(v,u)=>v.reduce((a,k,j)=>a+k*u[j],0);
+ const cross=([a,b,d],[x,y,z])=>[b*z-d*y,d*x-a*z,a*y-b*x];
+ for(let f=1;f<=6;f++){
+  const n=Lab.spin(p.q,Lab.normals[f]);if(dot(view,n)<=0)continue;
+  const u=Lab.spin(p.q,f===3||f===4?[0,1,0]:[1,0,0]),v=cross(n,u);
+  const point=(a,b)=>project(...n.map((k,j)=>[p.x,p.y,p.z][j]+D*(k+a*u[j]+b*v[j])));
+  const l=Math.round(218+35*dot(n,[-.4,-.24,.82]));
+  c.lineJoin='round';
+  line([point(-1,-1),point(-1,1),point(1,1),point(1,-1)],'#a8ada4',1,'rgb('+l+','+(l+2)+','+(l-3)+')');
+  for(const [a,b] of pipPattern[f]){
+   line(Array.from({length:21},(_,j)=>point(a*.54+.152*cos(j*PI/10),b*.54+.152*sin(j*PI/10))),null,0,f===1||f===4?'#c34a2e':'#1e3633');
+  }
+ }
+ for(let k=1;k<6;k++)line(ring(k*R/3,R,PI,PI),'#40726c29');
+ for(let j=0;j<=16;j++){
+  const a=PI*j/16-angle,x=p.cx+R*cos(a),y=p.cy+R*sin(a);
+  line([project(x,y,0),project(x,y,2*R)],'#40726c2d');
+ }
+ line(ring(2*R,R),'#578c86',1.2,'#81af9d0a');
+ line(ring(0,R,PI,PI),'#417974',1.5);
+ return p;
+}
+</script><script>'use strict';
+const $=id=>document.getElementById(id),v=$('video'),limit=Lab.clamp;
+let source,url,zone,report,observed,selecting='',drag,ready=false,busy=false,abort=false,loop=false;
+let angle=.49,zoom=1,orbit,selected=0,settling=0,token=0;
+const fmt=n=>Number(n).toFixed(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
+function status(s,bad=false){$('status').textContent=s;$('status').className=bad?'warn':''}
+function settings(){return {side:+$('side').value,diameter:+$('diam').value,face:+$('initial').value}}
+function enable(){
+ for(const id of ['open','camera','start','end','diam','side','initial','trials','reset'])$(id).disabled=busy;
+ for(const id of ['play','box','markStart','markEnd','read','seek','run'])$(id).disabled=busy||!ready;
+ for(const id of ['exportBtn','trial','replay'])$(id).disabled=!report||busy;
+ $('cancel').hidden=!busy;$('run').hidden=busy;
+}
+function mode(s){
+ selecting=s;drag=null;
+ $('mode').hidden=!s;$('mode').textContent=s==='cup'?'Drag around the cup rim':'Drag around the top dots';
+ $('box').classList.toggle('on',s==='cup');$('read').classList.toggle('on',s==='face');
+ $('overlay').style.cursor=s?'crosshair':'default';overlay();
+}
+function stop(){loop=false;settling=0;v.pause()}
+function clearReport(){
+ report=null;observed=null;selected=0;settling=0;loop=false;
+ $('trial').options.length=0;$('trial').add(new Option('—'));$('quality').textContent='';$('faceLabel').textContent='—';
+ enable();summary();render();
+}
+function reset(){
+ stop();zone=null;mode('');$('initial').value='0';$('start').value=0;$('end').value=ready?fmt(Math.min(v.duration,5)):5;
+ if(ready)v.currentTime=0;clearReport();
+ status(ready?'Pause just before shaking. Choose Mark cup and draw across the full rim.':'Open a recording, then draw a box around the cup just before the shake.');
+}
+$('reset').onclick=reset;
+$('guide').onclick=()=>$('help').showModal();
+$('open').onclick=$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>{if(e.target.files.length)load(e.target.files[0]);e.target.value=''};
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();if(!busy&&e.dataTransfer.files[0])load(e.dataTransfer.files[0])};
+function load(file){
+ stop();token++;ready=false;source=file;zone=null;mode('');clearReport();
+ if(url)URL.revokeObjectURL(url);
+ $('drop').hidden=true;$('fileLabel').textContent=file.name;$('size').textContent='LOADING';
+ status('Opening recording…');url=URL.createObjectURL(file);v.src=url;v.load();
+}
+function problem(message){
+ ready=false;enable();$('drop').hidden=false;$('size').textContent='UNAVAILABLE';status(message,true);
+}
+v.onerror=()=>problem('This file could not be decoded. Try an H.264 MP4 or VP9 WebM.');
+v.onloadeddata=async()=>{
+ const current=token;
+ if(!Number.isFinite(v.duration)){
+  v.currentTime=1e8;
+  for(let i=0;i<100&&!Number.isFinite(v.duration);i++)await delay(30);
+ }
+ if(current!==token)return;
+ if(!v.videoWidth||!Number.isFinite(v.duration)||v.duration>90.2||v.duration<.3)return problem('Use a video between 0.3 and 90 seconds.');
+ ready=true;$('seek').max=v.duration;$('size').textContent=v.videoWidth+' × '+v.videoHeight;
+ reset();mode('cup');
+};
+function bounds(){
+ const w=$('stage').clientWidth,h=$('stage').clientHeight,scale=Math.min(w/v.videoWidth,h/v.videoHeight);
+ const width=v.videoWidth*scale,height=v.videoHeight*scale;
+ return {x:(w-width)/2,y:(h-height)/2,w:width,h:height};
+}
+function point(e){
+ const r=$('overlay').getBoundingClientRect(),b=bounds();
+ return [limit((e.clientX-r.left-b.x)/b.w,0,1),limit((e.clientY-r.top-b.y)/b.h,0,1)];
+}
+function rect([a,b],[x,y]){return {x:Math.min(a,x),y:Math.min(b,y),w:Math.abs(a-x),h:Math.abs(b-y)}}
+function overlay(){
+ const [c]=canvas2d($('overlay'));if(!ready)return;
+ const b=bounds(),t=v.currentTime-(+$('start').value);
+ let box=zone;
+ if(report&&zone&&t>=0&&t<=report.duration+.02){
+  const p=report.points[Math.round(limit(t/report.duration,0,1)*(report.points.length-1))];
+  box={...zone,x:p.x/report.width-zone.w/2,y:p.y/report.height-zone.h/2};
+ }else if(Math.abs(t)>.05)box=null;
+ if(drag)box=rect(drag.a,drag.b);
+ if(!box)return;
+ const x=b.x+b.w*box.x,y=b.y+b.h*box.y,w=b.w*box.w,h=b.h*box.h;
+ c.strokeStyle='#122e2a';c.lineWidth=3;c.strokeRect(x,y,w,h);
+ c.strokeStyle='#7fffd4';c.lineWidth=1.6;c.strokeRect(x,y,w,h);
+ c.fillStyle='#7fffd4';c.fillRect(x+w/2-2,y+h/2-2,4,4);
+}
+$('box').onclick=()=>{stop();mode('cup')};
+$('read').onclick=()=>{stop();mode(selecting==='face'?'':'face')};
+$('overlay').onpointerdown=e=>{
+ if(!ready||busy||!selecting)return;stop();e.currentTarget.setPointerCapture(e.pointerId);
+ drag={a:point(e),b:point(e)};overlay();
+};
+$('overlay').onpointermove=e=>{if(drag){drag.b=point(e);overlay()}};
+$('overlay').onpointercancel=()=>{drag=null;overlay()};
+$('overlay').onpointerup=e=>{
+ if(!drag)return;
+ const b=rect(drag.a,point(e)),op=selecting;drag=null;
+ if(b.w*v.videoWidth<12||b.h*v.videoHeight<10){status('Drag a larger box inside the video.',true);overlay();return}
+ mode('');
+ if(op==='face')return countFace(b);
+ if(b.w<.05||b.h<.035){mode('cup');status('The cup is too small to track. Film closer or mark a larger area.',true);return}
+ zone=b;$('start').value=v.currentTime.toFixed(3);
+ if(+$('end').value<v.currentTime+.3)$('end').value=fmt(Math.min(v.duration,v.currentTime+4));
+ clearReport();status('Cup marked. Scrub to just before the reveal, set the end and run analysis.');
+};
+function countFace(b){
+ const cv=$('crop'),c=cv.getContext('2d');cv.width=Math.max(1,Math.round(v.videoWidth*b.w));cv.height=Math.max(1,Math.round(v.videoHeight*b.h));
+ cv.style.width='230px';
+ c.drawImage(v,b.x*v.videoWidth,b.y*v.videoHeight,b.w*v.videoWidth,b.h*v.videoHeight,0,0,cv.width,cv.height);
+ const dots=Lab.pips(c.getImageData(0,0,cv.width,cv.height));
+ for(const d of dots){c.beginPath();c.arc(d.x*cv.width,d.y*cv.height,Math.min(cv.height,cv.width)*.14,0,Math.PI*2);c.lineWidth=Math.max(1,cv.width/100);c.strokeStyle='#00f1ae';c.stroke()}
+ const n=dots.length;
+ $('suggest').textContent=n+' candidate dots. Check the circles and correct the count if needed.';
+ $('actual').value=n>=1&&n<=6?n:'';$('confirm').showModal();
+ $('accept').onclick=()=>{
+  if(!$('actual').value)return;
+  const face=+$('actual').value;
+  $('confirm').close();$('faceLabel').textContent='Face '+face;
+  if(report&&v.currentTime>=report.end-.01){
+   observed={t:v.currentTime,face,detected:n};summary();
+  }else if(!report&&v.currentTime<=+$('start').value+.01){
+   $('initial').value=face;status('Starting face saved. Mark the cup at the start of the shake.');
+  }else status('To log a result, run the analysis and read the face after the selected end.',true);
+ };
+}
+$('retry').onclick=()=>{$('confirm').close();mode('face')};
+for(const id of ['start','end','side','diam','initial','trials'])$(id).onchange=()=>{
+ stop();if(id==='start'){zone=null;v.currentTime=limit(+$('start').value,0,v.duration||0);mode('cup')}
+ clearReport();status(zone?'Settings changed. Run analysis to update the results.':'Mark the cup at the start of the shake.');
+};
+$('markStart').onclick=()=>{stop();$('start').value=v.currentTime.toFixed(3);$('start').onchange()};
+$('markEnd').onclick=()=>{stop();$('end').value=v.currentTime.toFixed(3);$('end').onchange()};
+function seek(t){stop();if(ready&&!busy)v.currentTime=limit(t,0,v.duration)}
+$('seek').oninput=()=>seek(+$('seek').value);
+$('speed').onchange=()=>v.playbackRate=+$('speed').value;
+$('play').onclick=()=>{
+ if(!v.paused||loop)return stop();
+ settling=0;
+ mode('');loop=false;v.playbackRate=+$('speed').value;v.play().catch(e=>status(e.message,true));
+};
+$('replay').onclick=()=>{
+ stop();mode('');v.currentTime=report.start;loop=true;v.playbackRate=+$('speed').value;v.play().catch(e=>status(e.message,true));
+};
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]')||/INPUT|BUTTON|SELECT/.test(e.target.tagName)||busy||!ready)return;
+ if(e.key==='Escape')mode('');
+ if(e.code==='Space'){e.preventDefault();$('play').click()}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(v.currentTime+(e.key==='ArrowLeft'?-1:1)/30)}
+});
+function frameAt(t){
+ return new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>{cleanup();reject(Error('Video seek timed out. Try a shorter MP4.'))},8000);
+  function cleanup(){clearTimeout(timeout);v.removeEventListener('seeked',done)}
+  function done(){cleanup();resolve()}
+  if(!v.seeking&&Math.abs(v.currentTime-t)<.00001)return done();
+  v.addEventListener('seeked',done);v.currentTime=t;
+ });
+}
+async function audio(start,end){
+ if(source.size>128*1024*1024)return null;
+ try{
+  const ctx=new OfflineAudioContext(1,1,24000),buf=await ctx.decodeAudioData(await source.arrayBuffer());
+  if(!buf.length)return null;
+  return Lab.sound(buf.getChannelData(0),buf.sampleRate,start,end);
+ }catch{return null}
+}
+function check(){if(abort)throw Error('Analysis cancelled. Your selection is still available.')}
+$('cancel').onclick=()=>{abort=true;status('Stopping…')};
+$('run').onclick=async()=>{
+ stop();mode('');
+ const start=+$('start').value,end=Math.min(v.duration,+$('end').value),duration=end-start;
+ const config=settings(),trials=+$('trials').value;
+ if(!zone){mode('cup');return status('Draw a box around the cup rim at the start of the shake.',true)}
+ if(start<0||duration<.299||duration>15.001||+$('end').value>v.duration+.01)return status('Select 0.3–15 seconds within the recording.',true);
+ if(config.diameter<35||config.diameter>180||config.side<8||config.side>35||config.diameter<config.side*2.2)
+  return status('Use a 35–180 mm cup at least 2.2 times the width of an 8–35 mm die.',true);
+ abort=false;busy=true;clearReport();
+ try{
+  const cv=document.createElement('canvas'),c=cv.getContext('2d',{willReadFrequently:true});
+  const ratio=Math.min(1,420/Math.max(v.videoWidth,v.videoHeight));
+  const width=cv.width=Math.round(v.videoWidth*ratio),height=cv.height=Math.round(v.videoHeight*ratio);
+  const b={x:zone.x*width,y:zone.y*height,w:zone.w*width,h:zone.h*height};
+  if(b.w<14||b.h<8)throw Error('The marked patch is too small. Select more of the cup.');
+  const n=Math.max(2,Math.round(duration*30)),points=[];
+  let match;const soundPromise=audio(start,end);
+  for(let i=0;i<=n;i++){
+   check();const t=i*duration/n;
+   status('Tracking the cup · '+i+' / '+n);await frameAt(Math.min(v.duration-.001,start+t));
+   c.drawImage(v,0,0,width,height);
+   const rgba=c.getImageData(0,0,width,height).data,gray=new Uint8Array(width*height);
+   for(let j=0;j<gray.length;j++)gray[j]=(rgba[4*j]*2+rgba[4*j+1]*5+rgba[4*j+2])/8;
+   if(!match)match=Lab.tracker(gray,width,height,b);
+   points.push({t,...match(gray)});
+  }
+  const track=Lab.path(points,config.diameter/1000/b.w);
+  const runs=[],counts=Array(7).fill(0);
+  for(let i=0;i<trials;i++){
+   if(i%4===0){status('Simulating · '+i+' / '+trials);await delay(0);check()}
+   const seed=45283+31337*i;
+   const run=Lab.simulate(track,config,seed,true);
+   counts[run.face]++;runs.push({...run,seed});
+  }
+  const sound=await soundPromise;check();
+  report={start,end,duration,width,height,points,track,config,counts,runs,sound};
+  $('trial').options.length=0;runs.forEach((r,i)=>$('trial').add(new Option(String(i+1).padStart(2,'0'),i)));
+  const poor=points.filter(p=>p.error>27).length;
+  $('quality').textContent=poor+' / '+points.length+' high-error samples · '+(sound?sound.hits.length+' audio peaks':'Audio unavailable');
+  status(poor>points.length*.18?'Tracking is uncertain. Review the box in replay before interpreting the results.':'Ready. Check the replay, then scrub to the reveal and select Read face.',poor>points.length*.18);
+  summary();v.currentTime=start;
+ }catch(e){status(e.message,true)}
+ finally{busy=false;enable();render()}
+};
+function summary(){
+ const counts=report?.counts||Array(7).fill(0),n=report?.runs.length||0,best=Math.max(...counts.slice(1));
+ $('sampleSize').textContent=n?n+' RUNS · '+counts[0]+' UNSETTLED':'NO TRIALS';
+ $('bins').textContent='';
+ for(let i=1;i<=6;i++){
+  const bin=document.createElement('div'),pct=n?counts[i]*100/n:0;
+  bin.className='bin'+(best&&counts[i]===best?' best':'');
+  const dots=pipPattern[i].map(([x,y])=>'<circle cx="'+(12+6*x)+'" cy="'+(12+6*y)+'" r="2.1" fill="#203e39"/>').join('');
+  bin.innerHTML='<span><svg width="25" height="25" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="white" stroke="#bdcac3"/>'+dots+'</svg><b>'+(n?pct.toFixed(1)+'%':'—')+'</b></span><div><em style="width:'+pct+'%"></em></div>';
+  bin.title='Face '+i+' · '+counts[i]+' runs';$('bins').append(bin);
+ }
+ $('verdict').textContent=(observed?'Observed face '+observed.face+' at '+fmt(observed.t)+' s. '+counts[observed.face]+' of '+n+' trials ended on this face. ':'')+'These frequencies describe the model. A hidden die’s actual face cannot be read through the cup.';
+}
+function graph(t){
+ const [c,w,h]=canvas2d($('graph')),l=w<510?96:139,right=w-19,span=right-l;
+ const d=report?report.duration+1.25:Math.max(.01,ready?v.duration:5),pos=s=>l+span*s/d;
+ c.font='11px Segoe UI, sans-serif';c.fillStyle='#65726e';
+ const ticks=w<550?4:8;
+ for(let j=0;j<=ticks;j++){
+  const x=pos(j*d/ticks);c.fillRect(x,11,.18,88);c.textAlign='center';c.fillText((j*d/ticks).toFixed(1)+'s',x,118);
+ }
+ c.textAlign='left';
+ if(report){c.fillStyle='#f6f4ee';c.fillRect(pos(report.duration),8,right-pos(report.duration),91)}
+ const colors=['#168574','#835bb9','#d97832'];
+ ['Audio','Audio peaks','Sim contacts'].forEach((label,j)=>{
+  const y=23+j*32;c.fillStyle='#e2e8e3';c.fillRect(l,y,span,1);
+  c.fillStyle=colors[j];c.fillRect(16,y-3,5,6);c.fillStyle='#556660';c.fillText(label,27,y+4);
+ });
+ if(report){
+  if(report.sound){
+   const {wave,hits}=report.sound,peak=Math.max(.0001,...wave);
+   c.fillStyle=colors[0];wave.forEach((a,j)=>c.fillRect(pos(j*.005),23-13*a/peak,Math.max(1,span*.005/d),26*a/peak));
+   c.fillStyle=colors[1];hits.forEach(e=>c.fillRect(pos(e.t),55-12*e.strength,1.5,24*e.strength));
+  }else c.fillText('No decodable audio',l+8,19);
+  c.fillStyle=colors[2];report.runs[selected].contacts.forEach(e=>c.fillRect(pos(e.t),76,1.5,22));
+ }else if(ready){
+  c.fillStyle='#197c6312';c.fillRect(pos(+$('start').value),8,pos(+$('end').value)-pos(+$('start').value),91);
+ }
+ c.fillStyle='#1a3c36';c.fillRect(pos(limit(t,0,d)),6,1.6,95);
+ $('graph').onclick=e=>{
+  if(!ready||busy)return;
+  const at=limit((e.offsetX-l)*d/span,0,d);
+  seek((report?.start||0)+Math.min(at,report?.duration||d));
+  if(report&&at>report.duration)settling=at-report.duration;
+  render();
+ };
+}
+function render(){
+ const s=report?.config||settings(),r=report?.runs[selected],t=(v.currentTime||0)-(report?.start||0)+settling;
+ const p=drawScene($('sim'),{...s,side:limit(s.side,8,35),diameter:limit(s.diameter,35,180)},r,t,angle,zoom);
+ $('stats').textContent=r?fmt(p.speed)+' m/s   ·   '+fmt(p.omega)+' rad/s':'Ø '+s.diameter+' mm   ·   '+s.side+' mm die';
+ $('simLabel').textContent=r?'SIM · 360 Hz':'SETUP · 360 Hz';
+ $('outcome').textContent=r?(r.face?'Final face '+r.face:'Unsettled')+' · '+r.contacts.length+' contacts':'Waiting for motion';
+ $('clock').textContent=fmt(v.currentTime||0)+' / '+fmt(ready?v.duration:0)+' s';
+ $('play').textContent=v.paused&&!loop?'▶':'Ⅱ';
+ $('seek').value=v.currentTime||0;overlay();graph(t);
+}
+let lastTime=0;
+function tick(now){
+ if(!busy&&ready&&(!v.paused||loop)){
+  if(loop&&report&&(v.currentTime>=report.end-.005||v.ended)){
+   if(!v.paused){v.pause();v.currentTime=report.end}
+   settling=Math.min(1.25,settling+(now-lastTime)*v.playbackRate/1000);
+   if(settling>=1.25)loop=false;
+  }
+  render();
+ }
+ lastTime=now;requestAnimationFrame(tick);
+}
+for(const event of ['seeked','pause','play','ended'])v.addEventListener(event,()=>{if(!busy)render()});
+$('trial').onchange=()=>{selected=+$('trial').value;render()};
+$('sim').onpointerdown=e=>{orbit=[e.clientX,angle];e.target.setPointerCapture(e.pointerId)};
+$('sim').onpointermove=e=>{if(orbit){angle=orbit[1]+(e.clientX-orbit[0])*.012;render()}};
+$('sim').onlostpointercapture=()=>orbit=null;
+$('plus').onclick=()=>{zoom=Math.min(2.6,zoom*1.2);render()};
+$('minus').onclick=()=>{zoom=Math.max(.45,zoom/1.2);render()};
+$('exportBtn').onclick=()=>$('save').showModal();
+function download(name,content,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('save').close();
+}
+$('json').onclick=()=>{
+ const {runs,...data}=report;
+ const result={version:1,units:'m, s, rad except dimensions in mm, points in tracking pixels, box normalized',box:zone,...data,observed,
+  runs:runs.map(({seed,face,contacts})=>({seed,face,contacts})),selectedTrial:selected+1,trajectory:runs[selected].history};
+ download('DiceTwin-report.json',JSON.stringify(result,(k,v)=>typeof v==='number'?+v.toFixed(7):v),'application/json');
+};
+$('csv').onclick=()=>{
+ const rows=['seconds,die_x_m,die_y_m,die_z_m,cup_x_m,cup_y_m,qw,qx,qy,qz,speed_m_s,omega_rad_s'];
+ for(const p of report.runs[selected].history)rows.push([p.t,p.x,p.y,p.z,p.cx,p.cy,...p.q,p.speed,p.omega].join(','));
+ download('DiceTwin-trial-'+(selected+1)+'.csv',rows.join('\r\n'),'text/csv');
+};
+let stream,recorder,timer,discard;
+function closeStream(){
+ clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());$('live').srcObject=null;stream=null;
+}
+$('camera').onclick=async()=>{
+ if(!navigator.mediaDevices||!window.MediaRecorder)return status('Camera unavailable. Import a recording instead.',true);
+ try{
+  $('camera').disabled=true;stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  $('live').srcObject=stream;$('capture').textContent='Record';$('elapsed').textContent='Ready to record up to 90 seconds.';
+  $('rec').showModal();
+ }catch{closeStream();status('Allow camera and microphone access, or import an existing clip.',true)}
+ finally{$('camera').disabled=busy}
+};
+$('capture').onclick=()=>{
+ if(recorder?.state==='recording'){recorder.stop();clearInterval(timer);return}
+ try{
+  const chunks=[];discard=false;recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   const type=recorder.mimeType;closeStream();$('rec').close();
+   if(discard||!chunks.length)return;
+   load(new File(chunks,'Camera.'+(type.includes('mp4')?'mp4':'webm'),{type}));
+  };
+  recorder.start();$('capture').textContent='Finish recording';
+  const start=performance.now();timer=setInterval(()=>{
+   const seconds=(performance.now()-start)/1000;$('elapsed').textContent=seconds.toFixed(1)+' s';
+   if(seconds>=89.5&&recorder.state==='recording')$('capture').click();
+  },100);
+ }catch{closeStream();$('rec').close();status('Recording failed. Try importing a video.',true)}
+};
+$('closeCam').onclick=$('rec').oncancel=()=>{discard=true;if(recorder?.state==='recording')recorder.stop();closeStream();$('rec').close()};
+window.addEventListener('pagehide',closeStream);
+window.addEventListener('resize',render);
+reset();requestAnimationFrame(tick);
+</script></body></html>

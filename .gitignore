@@ -1,0 +1,9 @@
+__pycache__/
+*.mp4
+*.webm
+*.mov
+*.avi
+*.mkv
+*.zip
+DiceTwin-report*.json
+DiceTwin-trial*.csv

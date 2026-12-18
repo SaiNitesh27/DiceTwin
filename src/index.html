@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; img-src data: blob:">
+<title>DiceTwin — Motion lab</title>
+<style>/*STYLE*/</style></head>
+<body><header><div class="wrap bar"><div class="brand"><svg width="35" height="38" viewBox="0 0 36 38" fill="none"><path d="M18 1 34 10v18l-16 9-16-9V10Z" fill="#144c43"/><path d="m2 10 16 9 16-9M18 19v18" stroke="#fcfbf6" stroke-width="1.6"/><g fill="#fff"><circle cx="18" cy="10" r="2.6"/><circle cx="7" cy="18" r="2"/><circle cx="13" cy="28" r="2"/><circle cx="23" cy="28" r="2"/><circle cx="29" cy="18" r="2"/><circle cx="26" cy="23" r="2"/></g></svg>DiceTwin</div><span class="divider"></span><span class="mono hide">MOTION LAB &nbsp; / &nbsp; 01</span><div class="grow"></div>
+<span class="local hide">● &nbsp; Offline processing</span><button id="guide">How to record</button><button id="exportBtn" disabled>↓ &nbsp; Export</button></div></header>
+<main class="wrap">
+<div class="title"><div><h1>Dice shake test</h1><p id="fileLabel">Compare a recorded shake with a 3D simulation.</p></div>
+<div class="row"><button id="camera">● &nbsp; Camera</button><button class="primary" id="open">↑ &nbsp; Open video</button><input id="file" type="file" accept="video/*" hidden></div></div>
+<section class="panels">
+<article><h2><i></i>Recording <span class="grow"></span><span id="size" class="mono">NO VIDEO</span></h2>
+<div class="stage" id="stage"><video playsinline id="video" preload="auto"></video><canvas id="overlay" aria-label="Draw a box around the cup or visible pips"></canvas>
+<div id="drop"><svg viewBox="0 0 98 74" width="98" fill="none" stroke="#6d9790" stroke-width="1.6"><rect x="11" y="9" width="76" height="55" rx="6" fill="#234440"/><path d="M23 10v54M75 10v54M12 23h11m-11 13h11m-11 13h11M75 23h11M75 36h11M75 49h11" /><path d="M49 50V25m-10 10 10-10 10 10" stroke="white" stroke-width="2.3"/></svg>
+<strong>Drop your recording here</strong><span>MP4 or WebM · up to 90 seconds</span><button id="browse">Choose video</button></div>
+<span id="mode" hidden></span></div>
+<div class="foot"><button id="box" disabled>▣ &nbsp; Mark cup</button><button id="read" disabled>⠿ &nbsp; Read face</button><span class="grow"></span><b id="faceLabel">—</b></div>
+</article>
+<article><h2><i class="orange"></i>Physics replay<span class="grow"></span><span class="mono" id="simLabel">SETUP · 360 Hz</span></h2>
+<div class="stage light"><canvas id="sim" aria-label="3D view of the die and cup, drag to orbit"></canvas>
+<div id="stats" class="mono"></div><div id="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div><small>Drag to rotate</small></div>
+<div class="foot"><span>Trial</span><select id="trial" disabled aria-label="Trial"><option>—</option></select><span class="grow"></span><span id="outcome">Waiting for motion</span></div></article>
+<article id="config"><h2>Experiment <span class="grow"></span><button id="reset" class="link">Reset</button></h2>
+<div class="pad">
+<div class="fields"><label>Start (s)<input type="number" id="start" step=".01" min="0" value="0"></label><label>End (s)<input type="number" id="end" step=".01" min="0" value="5"></label>
+<button id="markStart" disabled>Set start</button><button id="markEnd" disabled>Set end</button></div>
+<div class="fields"><label>Cup Ø (mm)<input type="number" id="diam" value="80" min="35" max="180"></label><label>Die (mm)<input type="number" id="side" value="16" min="8" max="35"></label></div>
+<div class="fields"><label>Start face<select id="initial"><option value="0">Unknown</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Trials<select id="trials"><option>32</option><option>64</option><option selected>128</option><option>256</option></select></label></div>
+<div class="grow"></div><div role="status" id="status">Open a recording, then draw a box around the cup just before the shake.</div>
+<button class="primary" id="run" disabled>Run analysis &nbsp; →</button><button id="cancel" hidden>Cancel analysis</button></div>
+</article></section>
+<article class="timeline"><div class="foot"><button id="play" disabled aria-label="Play or pause">▶</button><span class="time" id="clock">0.00 / 0.00 s</span><input type="range" id="seek" min="0" max="1" value="0" step="0.001" aria-label="Video time" disabled>
+<select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="replay" disabled>↻ &nbsp; Replay</button></div>
+<canvas id="graph" aria-label="Audio, detected transients and model contacts"></canvas></article>
+<article class="results"><h2>Simulated top faces <span class="grow"></span><span class="mono" id="sampleSize">NO TRIALS</span></h2><div id="bins"></div>
+<p id="verdict">These frequencies describe the model. A hidden die’s actual face cannot be read through the cup.</p></article>
+<footer>DiceTwin &nbsp; / &nbsp; 1.0 &nbsp; · &nbsp; Files stay on this device.<span id="quality"></span></footer>
+</main>
+<dialog id="help"><h2>Record a shake</h2><ol><li>Fix your camera above a flat table. Use a contrasting cup and a light die with dark or red dots. Show the starting face if you know it.</li><li>Cover the die, pause, then slide the cup rapidly without lifting it. Pause again before revealing the die. Record one short take with sound.</li><li>Scrub to the pause before the shake. Select <b>Mark cup</b> and drag a box across the full width of the visible cup rim. This sets the start and calibrates distance.</li><li>Scrub to the pause before lifting the cup and choose <b>Set end</b>. Enter the dimensions, choose the initial face if known, then run the analysis. Use 0.3–15 seconds of motion.</li><li>Check whether the box follows the cup in replay. If it slips, try a clearer clip or tighter selection. The die model assumes a flat table and a fixed camera.</li><li>After the reveal, pause and choose <b>Read face</b>. Draw around the dots on the top face only, leaving a small light margin. Verify the circles and confirm or correct the count.</li></ol><p>Audio peaks include other noises. Simulation outcomes are experimental and do not establish the hidden result.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<dialog id="save"><h2>Export analysis</h2><p>Save all trials and measurements in JSON, or the selected trial’s trajectory in CSV. Video and microphone recordings are excluded.</p><div class="row"><button id="json">JSON report</button><button id="csv">CSV trajectory</button><form method="dialog"><button>Close</button></form></div></dialog>
+<dialog id="confirm"><h2>Check visible face</h2><canvas id="crop"></canvas><p id="suggest"></p><label>Observed face<select id="actual"><option value="">Choose face</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><div class="row"><button id="accept" class="primary">Confirm</button><button id="retry">Redraw</button><form method="dialog"><button>Cancel</button></form></div></dialog>
+<dialog id="rec"><h2>Camera recording</h2><video id="live" autoplay muted playsinline></video><p id="elapsed">Ready to record up to 90 seconds.</p><div class="row"><button class="primary" id="capture">Record</button><button id="closeCam">Cancel</button></div></dialog>
+<script>/*ENGINE*/</script><script>/*SCENE*/</script><script>/*APP*/</script></body></html>
