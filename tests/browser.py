@@ -1,6 +1,7 @@
 """Exercise the packaged file with a locally generated WebM in Chromium or Edge."""
 import json
 import os
+import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -11,6 +12,13 @@ with sync_playwright() as playwright:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(app.as_uri())
+    def wait_until(expression, timeout=30):
+        deadline = time.monotonic() + timeout
+        while not page.evaluate("() => (" + expression + ")"):
+            if time.monotonic() > deadline:
+                raise AssertionError((expression, page.inner_text("#status"), errors))
+            page.wait_for_timeout(60)
+
     page.evaluate("""async () => {
       const canvas=document.createElement('canvas');
       canvas.width=480;canvas.height=360;
@@ -22,10 +30,10 @@ with sync_playwright() as playwright:
       for(let i=0;i<50;i++){
         ctx.fillStyle='#1e2b39';ctx.fillRect(0,0,480,360);
         ctx.fillStyle='#ffdf93';
-        ctx.beginPath();ctx.arc(240+38*Math.sin(i*.35),180,85,0,2*Math.PI);ctx.fill();
+        ctx.beginPath();ctx.arc(240+38*Math.sin(Math.max(0,i-5)*.35),180,85,0,2*Math.PI);ctx.fill();
         ctx.fillStyle='#202020';
         for(const x of [-25,25])for(const y of [-25,25]){
-          ctx.beginPath();ctx.arc(240+38*Math.sin(i*.35)+x,180+y,10,0,2*Math.PI);ctx.fill();
+          ctx.beginPath();ctx.arc(240+38*Math.sin(Math.max(0,i-5)*.35)+x,180+y,10,0,2*Math.PI);ctx.fill();
         }
         await new Promise(r=>setTimeout(r,33));
       }
@@ -34,7 +42,7 @@ with sync_playwright() as playwright:
       const input=document.querySelector('#file');input.files=dt.files;input.dispatchEvent(new Event('change'));
     }""")
     page.wait_for_selector("#mode")
-    page.wait_for_function("ready && !v.seeking")
+    wait_until("ready && !v.seeking")
     rect = page.locator("#overlay").bounding_box()
     box = page.evaluate("bounds()")
     def mark(radius):
@@ -46,17 +54,18 @@ with sync_playwright() as playwright:
         page.mouse.move(x+r, y+r, steps=5)
         page.mouse.up()
     mark(87)
+    assert page.evaluate("!!zone"), errors
     page.locator("#end").fill("1.2")
     page.locator("#trials").select_option("32")
     page.click("#run")
-    page.wait_for_function("!busy && !!report", timeout=90000)
+    wait_until("!busy && !!report", timeout=90)
     page.click("#replay")
-    page.wait_for_function("loop && v.currentTime > .15")
+    wait_until("loop && v.currentTime > .15")
     page.evaluate("seek(0)")
-    page.wait_for_function("!v.seeking")
+    wait_until("!v.seeking")
     page.click("#read")
     mark(46)
-    assert page.input_value("#actual") == "4"
+    assert page.input_value("#actual") == "4", page.inner_text("#suggest")
     page.click("#accept")
     for kind in ["json", "csv"]:
         page.click("#exportBtn")
